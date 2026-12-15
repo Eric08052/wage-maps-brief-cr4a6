@@ -120,8 +120,8 @@
     <option value="np_mean">Mean, non-private employers (2010, 2020)</option><option value="p_mean">Mean, private employers (2010, 2020)</option>
   </select></label>
   <label>Colour scale<select id="scale">
+    <option value="rel">Relative: % above or below the median of the same year</option>
     <option value="abs">Yuan per month: one scale for the three maps</option>
-    <option value="rel">Relative: each map ÷ its own median</option>
   </select></label>
   <label>Coverage<select id="scope">
     <option value="same">Common area: prefectures with an estimate in all three years</option>
@@ -167,6 +167,7 @@ const METHOD = {
 const LEVEL = {prefecture: 'prefecture-level units', native: 'synthesis units'};
 const $ = id => document.getElementById(id);
 const fmt = x => x == null ? '—' : Math.round(x).toLocaleString('en-US');
+const pct = v => { const p = Math.round((v - 1) * 100); return (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%'; };     // a ratio to the median as a signed percentage
 const num = n => n.toLocaleString('en-US');
 const Y = y => DATA.years[y];
 const P = Object.fromEntries(YEARS.map(y => [y, Y(y).provinces]));
@@ -381,12 +382,12 @@ function legend(S) {
     visible(y, S).forEach(r => { const k = bin(valueOf(y, r, S) / S.ref[y], S.breaks); c[k][0]++; c[k][1] += weightOf(y, r, S) / S.total[y]; });
     return c;
   });
-  const lab = v => S.scale === 'rel' ? v.toFixed(2) : fmt(v);
+  const rel = S.scale === 'rel', lab = v => rel ? pct(v) : fmt(v);
   const cell = (y, c) => S.na[y] ? '—' : `${c[0]} | ${Math.round(c[1] * 100)}%`;
   $('ramp').innerHTML = RAMP.map((c, i) => {
-    const text = i === 0 ? '&lt; ' + lab(S.breaks[0]) : i === RAMP.length - 1 ? '≥ ' + lab(S.breaks[i - 1]) : lab(S.breaks[i - 1]) + '–' + lab(S.breaks[i]);
+    const text = i === 0 ? '&lt; ' + lab(S.breaks[0]) : i === RAMP.length - 1 ? '≥ ' + lab(S.breaks[i - 1]) : lab(S.breaks[i - 1]) + (rel ? ' to ' : '–') + lab(S.breaks[i]);
     return `<div><span style="background:${c}"></span>${text}<br>${YEARS.map((y, j) => `${y}: ${cell(y, counts[j][i])}`).join('<br>')}</div>`;
-  }).join('') + `<div style="width:auto;padding-left:8px;text-align:left">${S.scale === 'rel' ? '× the median unit of the same map' : 'yuan per month'}<br>units | share of that map's persons<br>&nbsp;<br>&nbsp;</div>`;
+  }).join('') + `<div style="width:auto;padding-left:8px;text-align:left">${rel ? 'above (+) or below (−) the median unit of the same map' : 'yuan per month'}<br>units | share of that map's persons<br>&nbsp;<br>&nbsp;</div>`;
   const hatched = YEARS.some(y => !S.na[y] && unitsOf(y, S).some(r => r.status !== 'out_of_scope' && r.status !== 'uncovered' && inScope(y, r, S) && !estimated(y, r, S)));
   $('cats').innerHTML = (hatched ? '<span><i style="background:repeating-linear-gradient(45deg,#8c959f 0 3px,#eceef1 3px 7px)"></i>No estimate (unit skipped)</span>' : '') +
     (S.same ? `<span><i style="background:${CAT.filtered}"></i>Left out: no estimate in at least one of the three years</span>`
@@ -444,7 +445,7 @@ function tip(e, y, id, out = showTip) {
   h += '</table>';
   if (r.note) h += `<div class="why">${r.note}</div>`;
   const k = S.rank[y].get(r.id);
-  if (k) h += `<div style="margin-top:4px">${LABEL[S.metric]}: rank ${k.rank} of ${k.of} units on this map</div>`;
+  if (k) h += `<div style="margin-top:4px">${LABEL[S.metric]}: rank ${k.rank} of ${k.of} units on this map · ${pct(valueOf(y, r, S) / S.med[y])} vs. the median unit</div>`;
   h += y === 2015 ? `<div>Urban non-agricultural workers in the microdata: ${num(r.nonfarm)} · CFPS 2014 respondents in this unit: ${r.donors}</div>`
     : `<div>Synthetic persons ${num(r.n.persons)} · employees ${num(r.n.employees)} · with a wage ${num(r.n.wage)}</div>
        <div>${r.trained ? 'Province covered by the training survey' : 'Province not covered by the training survey (province effect set to 0)'} · census tables by ${Y(y).levels[r.prov]}</div>`;
@@ -492,7 +493,7 @@ function spread(S) {
 // ---------- top 20 ----------
 function tops(S) {
   const lists = YEARS.map(y => S.rank[y].list.slice(0, 20)), max = Math.max(...lists.flatMap((l, j) => l.map(r => valueOf(YEARS[j], r, S) / S.ref[YEARS[j]])));
-  $('topsTitle').textContent = `Top 20 units on each map (${LABEL[S.metric]}; bar length ∝ ${S.scale === 'rel' ? 'value ÷ the map\'s median' : 'value'}, colours as on the maps)`;
+  $('topsTitle').textContent = `Top 20 units on each map (${LABEL[S.metric]}; bar length ∝ ${S.scale === 'rel' ? 'value relative to the map\'s median' : 'value'}, colours as on the maps)`;
   $('tops').innerHTML = YEARS.map((y, j) => `<div><b>${headOf(y, S)}</b>` + (S.na[y] ? `<p class="sub">${S.na[y]}</p>` : '<table><colgroup><col style="width:22px"><col style="width:23%"><col><col style="width:26%"><col style="width:48px"></colgroup>' + lists[j].map((r, i) => {
     const v = valueOf(y, r, S);
     return `<tr><td class="num">${i + 1}</td><td>${province(r)}</td><td title="${r.name}">${r.name}</td>
