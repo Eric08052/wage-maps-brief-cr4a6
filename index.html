@@ -510,7 +510,7 @@ function about(S) {
   const cols = {
     2010: ['Urban employees', 'Synthetic population fitted to the 2010 census tables', 'CFPS 2010; wages uprated from 2009 to 2010 with official wage growth',
            `${P[2010].wide.length} provinces · ${num(Y(2010).regions.length)} mapped synthesis units · ${Y(2010).prefectures.length} prefecture-level units<br>${levels(2010)}`, list(2010) + gaps(2010)],
-    2015: ['Urban non-agricultural workers. The microdata do not record employment status, so every worker is given the wage predicted for an employee',
+    2015: ['Urban non-agricultural workers. The 2015 0.1% microdata do not record employment status, so every worker is given the wage predicted for an employee, as a proxy for the urban employee wages estimated for 2010 and 2020',
            'Persons in the 0.1% microdata sample of the 2015 population sample survey (no synthetic population is built)',
            'MRP and random forest: CFPS 2014, monthly wage. XGBoost: urban non-agricultural employees in the 2005 1% sample survey (monthly income) and in CFPS 2010 and 2014 (monthly wage)',
            `${P[2015].wide.length} provinces · ${Y(2015).regions.length} prefecture-level units (county-level units under direct provincial administration are one unit per province)`, list(2015)],
