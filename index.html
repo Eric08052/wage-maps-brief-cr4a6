@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic monthly wages of urban workers in China: 2010, 2015 and 2020 (brief)</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --ink:#1f2328; --muted:#5d6670; --line:#d0d7de; --surface:#ffffff; --panel:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,"PingFang SC",sans-serif; color:var(--ink); background:var(--surface); }
+  header { padding:16px 24px 4px; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 3px; max-width:1240px; }
+  .sub b, .explain b { color:var(--ink); font-weight:600; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; padding:12px 24px; border-bottom:1px solid var(--line); }
+  .controls label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:4px; }
+  select, button, input { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  button { cursor:pointer; }
+  button:hover { background:var(--panel); }
+  .maps { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; padding:12px 24px 0; }
+  .map { border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .map h2 { font-size:17px; margin:0; padding:8px 12px 0; font-weight:600; display:flex; align-items:center; gap:10px; }
+  .map h2 select { font-weight:normal; min-width:0; flex:1 1 auto; max-width:360px; }
+  .map .meta { font-size:12px; color:var(--muted); padding:4px 12px 6px; min-height:44px; }
+  .stage { position:relative; }
+  .map svg.main { display:block; width:100%; aspect-ratio: var(--ratio); cursor:grab; touch-action:none; }
+  .map svg.main.dragging { cursor:grabbing; }
+  .map svg.inset { position:absolute; right:8px; bottom:8px; width:16%; border:1px solid #9aa4ae; background:#fff; }
+  .na { position:absolute; left:10%; right:10%; top:38%; text-align:center; font-size:13px; color:var(--ink); background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:none; }
+  path.r { stroke:#ffffff; stroke-width:.35; vector-effect:non-scaling-stroke; }
+  path.r:hover, path.r.hl, path.r.pin { stroke:#111; stroke-width:1.6; }
+  path.o { fill:none; stroke:#5d6670; stroke-width:.7; vector-effect:non-scaling-stroke; pointer-events:none; }
+  path.dash { fill:none; stroke:#5d6670; stroke-width:1.2; vector-effect:non-scaling-stroke; }
+  g.bub { display:none; }
+  .bubble g.bub { display:inline; }
+  .bubble path.r { stroke:#e1e5ea; }
+  .bubble path.r:hover, .bubble path.r.hl, .bubble path.r.pin { stroke:#111; }
+  svg:not(.pref) .lv-pref, svg.pref .lv-native { display:none !important; }
+  circle.b { stroke:#57606a; stroke-width:.5; vector-effect:non-scaling-stroke; }
+  circle.b:hover, circle.b.hl, circle.b.pin { stroke:#111; stroke-width:2; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-start; padding:12px 24px; }
+  .ramp { display:flex; align-items:flex-end; }
+  .ramp div { width:108px; text-align:center; font-size:11px; line-height:1.35; color:var(--muted); }
+  .ramp span { display:block; height:14px; border-right:2px solid #fff; margin-bottom:2px; }
+  .sizes { font-size:12px; color:var(--muted); }
+  .tops { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .tops > div { padding:6px 12px 10px; min-width:0; }
+  .tops > div + div { border-left:1px solid var(--line); }
+  .tops table { border-collapse:collapse; width:100%; font-size:12px; table-layout:fixed; }
+  .tops td { padding:2px 6px 2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tops td.num { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+  .tops td.bar span { display:block; height:10px; border-radius:0 4px 4px 0; }
+  .cats { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; color:var(--ink); max-width:560px; }
+  .cats i { display:inline-block; width:16px; height:12px; vertical-align:-2px; margin-right:5px; border:1px solid #c4c9cf; }
+  .tip { position:fixed; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; box-shadow:0 4px 14px rgba(0,0,0,.12); max-width:420px; display:none; z-index:10; }
+  .tip.pinned { pointer-events:auto; cursor:pointer; border-color:#1f2328; box-shadow:0 6px 20px rgba(0,0,0,.24); }
+  .tip .pinnote { margin-top:6px; padding-top:5px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }
+  .tip b { font-size:13px; }
+  .tip table { border-collapse:collapse; margin-top:4px; }
+  .tip td { padding:0 10px 0 0; }
+  .tip td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tip .sel td { font-weight:600; }
+  .tip .why { color:#8a4b00; margin-top:4px; }
+  .tip .grp td { padding-top:5px; color:var(--muted); }
+  .tip .cn { color:var(--muted); }
+  section.panel { margin:0 24px 16px; border:1px solid var(--line); border-radius:8px; }
+  section.panel > h3 { margin:0; font-size:14px; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:8px 8px 0 0; }
+  details { margin:4px 0; }
+  summary { cursor:pointer; }
+  table.t { border-collapse:collapse; width:100%; font-size:12px; }
+  table.t th, table.t td { border-bottom:1px solid #eaeef2; padding:3px 6px; text-align:left; vertical-align:top; }
+  table.t th { position:sticky; top:0; background:#fff; cursor:pointer; }
+  table.t td.num, table.t th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  table.about th { cursor:default; position:static; color:var(--muted); font-weight:normal; white-space:nowrap; }
+  table.about td { width:31%; }
+  svg.plot { width:100%; height:auto; display:block; }
+  svg.plot text { font-size:11px; fill:var(--muted); }
+  svg.plot text.on { fill:var(--ink); font-weight:600; }
+  svg.plot .axis { stroke:#c4c9cf; stroke-width:1; }
+  svg.plot .grid { stroke:#eaeef2; stroke-width:1; }
+  svg.plot rect.hit { fill:transparent; }
+  svg.plot rect.hit:hover { fill:rgba(31,35,40,.05); }
+  .facts { font-size:13px; padding:4px 12px 10px; overflow-x:auto; }
+  .facts table { border-collapse:collapse; }
+  .facts th { font-weight:normal; color:var(--muted); font-size:12px; text-align:left; padding:2px 14px 2px 0; vertical-align:bottom; white-space:nowrap; }
+  .facts td { padding:2px 14px 2px 0; white-space:nowrap; }
+  .facts td.num, .facts th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .facts tr.on td { font-weight:600; }
+  .explain { color:var(--muted); font-size:12.5px; padding:0 12px 10px; margin:0; max-width:1180px; }
+  .cols { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1fr); gap:28px; padding:10px 12px 12px; align-items:start; }
+  .cols .facts { padding:0; }
+  .about { padding:8px 12px 10px; font-size:12.5px; overflow-x:auto; }
+  @media (max-width: 820px) {     /* phones: one map per row; a vertical swipe scrolls the page, a horizontal one pans the map */
+    header, .controls, .legend { padding-left:12px; padding-right:12px; }
+    .maps { grid-template-columns:minmax(0, 1fr); padding:12px 12px 0; }
+    .tops, .cols { grid-template-columns:minmax(0, 1fr); }
+    .tops > div + div { border-left:0; border-top:1px solid var(--line); }
+    .map svg.main { touch-action:pan-y; }
+    .controls label, .controls select { max-width:100%; }
+    .ramp { flex-wrap:wrap; row-gap:8px; }
+    section.panel { margin:0 12px 16px; }
+    table.about { min-width:640px; }
+    #tip { max-width:calc(100vw - 16px); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Synthetic monthly wages of urban workers in China: 2010 · 2015 · 2020</h1>
+  <p class="sub">Yuan per month, nominal.</p>
+  <p class="sub"><b>2010</b> and <b>2020</b>: urban employees in a synthetic population fitted to the census tables; the wage model is trained on CFPS 2010 and CHIP 2018 respectively, and each can be shown by synthesis unit or aggregated to prefecture-level units.</p>
+  <p class="sub"><b>2015</b>: urban non-agricultural workers in the 0.1% microdata sample of the 2015 population sample survey, for 340 prefecture-level units. Three estimation methods are used: multilevel regression and poststratification (MRP), random forest (RF) and XGBoost.</p>
+  <p class="sub"><b>2010</b> and <b>2020</b> use different survey microdata but the same method. For <b>2015</b> the population microdata are available directly, so no synthetic population has to be built by spatial microsimulation; instead, the income pattern is learned from survey data and applied to the 0.1% population sample microdata.</p>
+</header>
+<div class="controls">
+  <label>Measure<select id="metric">
+    <option value="mean">Mean</option><option value="p50">Median (P50)</option>
+    <option value="p10">P10</option><option value="p90">P90</option>
+    <option value="np_mean">Mean, non-private employers (2010, 2020)</option><option value="p_mean">Mean, private employers (2010, 2020)</option>
+  </select></label>
+  <label>Colour scale<select id="scale">
+    <option value="abs">Yuan per month: one scale for the three maps</option>
+    <option value="rel">Relative: each map ÷ its own median</option>
+  </select></label>
+  <label>Coverage<select id="scope">
+    <option value="same">Common area: prefectures with an estimate in all three years</option>
+    <option value="all">All provinces synthesised in each year</option>
+    <option value="trained">Provinces covered by that year's training survey</option>
+  </select></label>
+  <label>Display<select id="mode">
+    <option value="bubble">Dots: area ∝ number of workers</option>
+    <option value="area">Choropleth: whole areas coloured</option>
+  </select></label>
+  <label>Colour classes<select id="classes">
+    <option value="worker">Each colour: same share of workers</option>
+    <option value="unit">Each colour: same number of units</option>
+  </select></label>
+  <button id="reset">Reset zoom</button>
+</div>
+<div class="maps" id="maps"></div>
+<div class="legend"><div class="ramp" id="ramp"></div><div class="cats" id="cats"></div></div>
+
+<section class="panel"><h3>Wage levels by year: distribution of prefecture-level means</h3>
+  <div class="cols"><div id="spread"></div><div class="facts" id="spreadFacts"></div></div>
+  <p class="explain">Bar: P25–P75; line: P10–P90; white tick: median.</p>
+</section>
+
+<section class="panel"><h3 id="topsTitle">Top 20 units on each map</h3><div class="tops" id="tops"></div></section>
+
+<section class="panel"><h3>What each map shows</h3><div class="about" id="about"></div></section>
+
+<div class="tip" id="tip"></div>
+<script type="module">
+const DATA = await (await fetch('data.json')).json();
+const YEARS = [2010, 2015, 2020];
+const RAMP = ['#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#084594'];
+const CAT = {out: '#d4d8dd', filtered: '#f3f4f6', empty: '#ffffff'};
+const BLUE = '#2171b5';
+const LABEL = {mean: 'Mean', p50: 'P50', p10: 'P10', p90: 'P90', np_mean: 'Non-private mean', p_mean: 'Private mean'};
+const CITIES = 'outside the 242 cities with complete city-level predictors in both 2005 and 2015';
+const METHOD = {
+  mrp: {name: 'MRP', pick: 'Multilevel regression and poststratification (MRP)', what: 'monthly wage', has: ['mean', 'p50', 'p10', 'p90'], skip: 'no 2014 city average wage for this unit'},
+  rf: {name: 'Random forest', pick: 'Random forest (RF)', what: 'monthly wage', has: ['mean'], skip: 'city-level predictors are missing for this unit'},
+  xemp: {name: 'XGBoost', pick: 'XGBoost', what: 'monthly wage', has: ['mean'], skip: CITIES},     // trained on urban non-agricultural employees; CFPS target = wage question
+};
+const LEVEL = {prefecture: 'prefecture-level units', native: 'synthesis units'};
+const $ = id => document.getElementById(id);
+const fmt = x => x == null ? '—' : Math.round(x).toLocaleString('en-US');
+const num = n => n.toLocaleString('en-US');
+const Y = y => DATA.years[y];
+const P = Object.fromEntries(YEARS.map(y => [y, Y(y).provinces]));
+const inter = (a, ...rest) => a.filter(x => rest.every(l => l.includes(x)));
+const SCOPES = {all: y => P[y].wide, trained: y => inter(P[y].trained, P[y].wide)};
+const index = {};
+const full = {w: DATA.width, h: DATA.height};
+let view = {x: 0, y: 0, ...full}, CUR = null;
+const RMAX = 14, HATCH = Math.round(DATA.width / 90);     // stripe period in map units (km): about 4 px on a map one third of the page wide
+const province = r => DATA.provinces[r.prov] || '';
+
+// ---------- statistics ----------
+const quantile = (v, q) => { const s = v.slice().sort((a, b) => a - b), h = (s.length - 1) * q, i = Math.floor(h); return s[i] + (h - i) * ((s[i + 1] ?? s[i]) - s[i]); };
+// pairs: [[value, weight], ...] sorted by value; the value at which the cumulative weight first reaches share q
+function weighted(pairs, q) {
+  const total = pairs.reduce((a, p) => a + p[1], 0);
+  let cum = 0;
+  for (const [v, w] of pairs) { cum += w; if (cum >= total * q - 1e-12) return v; }
+}
+
+// ---------- what each map shows ----------
+const unitsOf = (y, S) => y === 2015 || S.level[y] === 'native' ? Y(y).regions : Y(y).prefectures;
+const valueOf = (y, r, S) => y === 2015 ? r.m[S.method].v[S.metric] ?? null : r.status === 'value' ? r.v[S.metric] : null;
+const weightOf = (y, r, S) => y === 2015 ? r.m[S.method].n : r.n.wage;
+const estimated = (y, r, S) => y === 2015 ? r.m[S.method].n > 0 : r.status === 'value';
+// inside the current coverage selection: the province, and under "same" also the 2015 unit this unit belongs to
+const inScope = (y, r, S) => S.shown[y].has(r.prov) && (!S.same || S.same.has(r.link));
+const visible = (y, S) => S.na[y] ? [] : unitsOf(y, S).filter(r => inScope(y, r, S) && valueOf(y, r, S) != null);
+const headOf = (y, S) => y === 2015 ? `2015 · ${METHOD[S.method].name}` : `${y} · ${LEVEL[S.level[y]]}`;
+
+function build() {
+  for (const y of YEARS) {
+    const D = Y(y), O = Y(y === 2015 ? 2020 : y).outline;
+    index[y] = Object.fromEntries(D.regions.concat(D.prefectures ?? [], D.others).map(r => [r.id, r]));
+    const attrs = r => `data-y="${y}" data-id="${r.id}"` + (r.link ? ` data-link="${r.link}"` : '');
+    const draw = (list, key) => list.filter(r => r[key]).map(r => `<path class="r" ${attrs(r)} d="${r[key]}"/>`).join('');
+    const layers = key => `<g>${draw(D.others, key)}</g>` + (y === 2015 ? `<g>${draw(D.regions, key)}</g>` : `<g class="lv-native">${draw(D.regions, key)}</g><g class="lv-pref">${draw(D.prefectures, key)}</g>`);
+    const size = r => y === 2015 ? r.nonfarm : r.n.wage;
+    const dots = (list, cls) => `<g class="bub ${cls}">` + list.slice().sort((a, b) => size(b) - size(a)).map(r => `<circle class="b" ${attrs(r)} cx="${r.c[0]}" cy="${r.c[1]}" r="0"/>`).join('') + '</g>';
+    const hatch = id => `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="${HATCH}" height="${HATCH}" patternTransform="rotate(45)"><rect width="${HATCH}" height="${HATCH}" fill="#eceef1"/><line x1="0" y1="0" x2="0" y2="${HATCH}" stroke="#8c959f" stroke-width="${HATCH * .36}"/></pattern></defs>`;
+    const pick = y === 2015
+      ? `<select id="method" aria-label="2015 estimation method">${Object.keys(METHOD).map(k => `<option value="${k}">${METHOD[k].pick}</option>`).join('')}</select>`
+      : `<select id="level${y}" aria-label="${y} spatial level"><option value="prefecture">Prefecture-level units (aggregated up)</option><option value="native">Synthesis units (county or prefecture, as synthesised)</option></select>`;
+    const div = document.createElement('div');
+    div.className = 'map';
+    div.id = 'map' + y;
+    div.style.setProperty('--ratio', `${DATA.width} / ${DATA.height}`);
+    div.innerHTML = `<h2><span>${y}</span>${pick}</h2><div class="meta" id="meta${y}"></div>
+      <div class="stage"><svg class="main" id="svg${y}" viewBox="0 0 ${DATA.width} ${DATA.height}" preserveAspectRatio="xMidYMid meet">${hatch('h' + y)}${layers('d')}<path class="o" d="${O.d}"/>${y === 2015 ? dots(D.regions, '') : dots(D.regions, 'lv-native') + dots(D.prefectures, 'lv-pref')}</svg>
+      <svg class="inset" viewBox="0 0 ${DATA.inset.width} ${DATA.inset.height}">${hatch('hi' + y)}${layers('di')}<path class="o" d="${O.di}"/><path class="dash" d="${O.dash}"/></svg><div class="na" id="na${y}"></div></div>`;
+    $('maps').appendChild(div);
+    wire($(`svg${y}`));
+  }
+  document.querySelectorAll('path.r, circle.b').forEach(p => {
+    p.addEventListener('mousemove', e => { tip(e, +p.dataset.y, p.dataset.id); highlight(p.dataset.link); });
+    p.addEventListener('mouseleave', () => { hideTip(); highlight(null); });
+    if (p.closest('svg.inset')) p.addEventListener('click', e => press(p, e));     // the main maps report their clicks from wire()
+  });
+}
+
+// a click (or tap) on a unit pins its tooltip; a click on the same unit or on the tooltip, or Esc, releases it. While pinned, hovering changes nothing
+let PIN = null;
+const PINNOTE = '<div class="pinnote">Pinned · click this box or the same area again to release</div>';
+function press(p, e) {
+  const again = PIN && PIN.el === p;
+  release();
+  if (again) return;
+  PIN = {el: p, at: {clientX: e.clientX, clientY: e.clientY}};
+  p.classList.add('pin');
+  $('tip').classList.add('pinned');
+  pinned();
+}
+function pinned() {       // also after the controls change: the pinned unit is described under the new selection
+  if (!PIN) return;
+  tip(PIN.at, +PIN.el.dataset.y, PIN.el.dataset.id, (e, html) => place(e, html + PINNOTE));
+  mark(PIN.el.dataset.link);
+}
+function release() {
+  if (!PIN) return;
+  PIN.el.classList.remove('pin');
+  PIN = null;
+  $('tip').classList.remove('pinned');
+  hideTip();
+  mark(null);
+}
+
+// outline the same prefecture on all three maps
+let HL = null;
+const highlight = link => { if (!PIN) mark(link); };
+function mark(link) {
+  if (link === HL) return;
+  document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
+  HL = link;
+  if (link) document.querySelectorAll(`[data-link="${link}"]`).forEach(e => e.classList.add('hl'));
+}
+
+function wire(svg) {
+  let drag = null;
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const fx = view.x + (e.clientX - r.left) / r.width * view.w, fy = view.y + (e.clientY - r.top) / r.height * view.h;
+    const w = Math.min(full.w * 1.2, Math.max(60, view.w * Math.exp(e.deltaY * 0.0015))), h = view.h * w / view.w;
+    view = {x: fx - (fx - view.x) * w / view.w, y: fy - (fy - view.y) * h / view.h, w, h};
+    apply();
+  }, {passive: false});
+  svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, v: {...view}, moved: false}; svg.classList.add('dragging'); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+    const r = svg.getBoundingClientRect();
+    view = {...drag.v, x: drag.v.x - (e.clientX - drag.x) / r.width * view.w, y: drag.v.y - (e.clientY - drag.y) / r.height * view.h};
+    apply();
+  });
+  const drop = e => {
+    const click = drag && !drag.moved && e.type === 'pointerup';     // a press that did not drag the map
+    drag = null;
+    svg.classList.remove('dragging');
+    const p = click && document.elementFromPoint(e.clientX, e.clientY)?.closest('path.r, circle.b');
+    if (p) press(p, e);
+  };
+  svg.addEventListener('pointerup', drop);
+  svg.addEventListener('pointercancel', drop);      // on a phone the browser takes over a vertical swipe to scroll the page
+}
+
+function apply() {
+  for (const y of YEARS) $(`svg${y}`).setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+  sizeBubbles();
+}
+
+// dot area is scaled within each map: the counts of the three years are not on the same footing
+function sizeBubbles() {
+  const unit = view.w / $('svg2010').getBoundingClientRect().width;
+  document.querySelectorAll('circle.b').forEach(c => {
+    const y = +c.dataset.y;
+    if (CUR.rank[y].has(c.dataset.id)) c.setAttribute('r', Math.max(1, RMAX * Math.sqrt(weightOf(y, index[y][c.dataset.id], CUR) / CUR.nmax[y])) * unit);
+  });
+}
+
+function state() {
+  const S = {metric: $('metric').value, scale: $('scale').value, scope: $('scope').value, mode: $('mode').value, classes: $('classes').value,
+             method: $('method').value, level: {2010: $('level2010').value, 2020: $('level2020').value}, na: {}, med: {}, ref: {}, total: {}, nmax: {}, rank: {}};
+  if (S.scope === 'same') {     // the 2015 units with a prefecture-level mean in all three years (2015: the method shown); every map keeps only these
+    const units = Y(2015).regions.filter(u => YEARS.every(y => meanOf(y, u, S) != null));
+    S.same = new Set(units.map(u => u.id));
+    S.shown = Object.fromEntries(YEARS.map(y => [y, new Set(units.map(u => u.prov))]));
+  } else S.shown = Object.fromEntries(YEARS.map(y => [y, new Set(SCOPES[S.scope](y))]));
+  S.na[2015] = METHOD[S.method].has.includes(S.metric) ? ''
+    : ['np_mean', 'p_mean'].includes(S.metric) ? 'Not available for 2015: the 2015 microdata do not record the ownership of the employer.'
+    : `Not available for this method: ${METHOD[S.method].name} gives one predicted value per person, so only the mean exists. Choose MRP for percentiles.`;
+  for (const y of YEARS) {
+    const v = visible(y, S), vals = v.map(r => valueOf(y, r, S));
+    S.med[y] = vals.length ? quantile(vals, .5) : null;
+    S.ref[y] = S.scale === 'rel' ? S.med[y] : 1;
+    S.total[y] = v.reduce((a, r) => a + weightOf(y, r, S), 0);
+    S.nmax[y] = Math.max(1, ...v.map(r => weightOf(y, r, S)));
+    const sorted = v.slice().sort((a, b) => valueOf(y, b, S) - valueOf(y, a, S));
+    S.rank[y] = new Map(sorted.map((r, i) => [r.id, {rank: i + 1, of: sorted.length}]));
+    S.rank[y].list = sorted;
+  }
+  // classes: the three maps pooled, each map with the same total weight
+  const pooled = YEARS.flatMap(y => { const v = visible(y, S); return v.map(r => [valueOf(y, r, S) / S.ref[y], S.classes === 'unit' ? 1 / v.length : weightOf(y, r, S) / S.total[y]]); }).sort((a, b) => a[0] - b[0]);
+  S.breaks = RAMP.slice(1).map((_, i) => weighted(pooled, (i + 1) / RAMP.length));
+  return S;
+}
+
+function bin(v, breaks) { let i = 0; while (i < breaks.length && v >= breaks[i]) i++; return i; }
+const colorOf = (y, r, S) => RAMP[bin(valueOf(y, r, S) / S.ref[y], S.breaks)];
+
+function fillOf(y, r, S, inset) {
+  if (r.status === 'out_of_scope' || r.status === 'uncovered') return S.same ? CAT.filtered : CAT.out;     // under "same" everything left out has one colour, so the three maps look alike
+  if (!inScope(y, r, S)) return CAT.filtered;
+  if (S.na[y]) return CAT.empty;
+  if (!estimated(y, r, S)) return `url(#${inset ? 'hi' : 'h'}${y})`;
+  return valueOf(y, r, S) == null || (S.mode === 'bubble' && !inset) ? CAT.empty : colorOf(y, r, S);
+}
+
+function render() {
+  const S = CUR = state();
+  for (const y of [2010, 2020]) document.querySelectorAll(`#map${y} svg`).forEach(svg => svg.classList.toggle('pref', S.level[y] === 'prefecture'));
+  document.querySelectorAll('path.r').forEach(p => {
+    const y = +p.dataset.y;
+    p.setAttribute('fill', fillOf(y, index[y][p.dataset.id], S, !!p.closest('svg.inset')));
+  });
+  document.querySelectorAll('circle.b').forEach(c => {
+    const y = +c.dataset.y, on = S.rank[y].has(c.dataset.id);
+    c.style.display = on ? '' : 'none';
+    if (on) c.setAttribute('fill', colorOf(y, index[y][c.dataset.id], S));
+  });
+  for (const y of YEARS) {
+    $(`svg${y}`).classList.toggle('bubble', S.mode === 'bubble');
+    $(`na${y}`).textContent = S.na[y] ?? '';
+    $(`na${y}`).style.display = S.na[y] ? 'block' : 'none';
+    const v = visible(y, S), who = y === 2015 ? 'survey persons with an estimate' : 'wage earners';
+    $(`meta${y}`).textContent = S.na[y] ? `${LABEL[S.metric]} is not available for this map.`
+      : `${S.shown[y].size} provinces · ${num(v.length)} ${y === 2015 ? LEVEL.prefecture : LEVEL[S.level[y]]} with a value · ${num(S.total[y])} ${who}` +
+        (y === 2015 ? ` · ${METHOD[S.method].what}` : '') + ` · median unit ${fmt(S.med[y])} yuan`;
+  }
+  sizeBubbles();
+  legend(S);
+  spread(S);
+  tops(S);
+  about(S);
+  pinned();
+}
+
+function legend(S) {
+  const counts = YEARS.map(y => {
+    const c = RAMP.map(() => [0, 0]);
+    visible(y, S).forEach(r => { const k = bin(valueOf(y, r, S) / S.ref[y], S.breaks); c[k][0]++; c[k][1] += weightOf(y, r, S) / S.total[y]; });
+    return c;
+  });
+  const lab = v => S.scale === 'rel' ? v.toFixed(2) : fmt(v);
+  const cell = (y, c) => S.na[y] ? '—' : `${c[0]} | ${Math.round(c[1] * 100)}%`;
+  $('ramp').innerHTML = RAMP.map((c, i) => {
+    const text = i === 0 ? '&lt; ' + lab(S.breaks[0]) : i === RAMP.length - 1 ? '≥ ' + lab(S.breaks[i - 1]) : lab(S.breaks[i - 1]) + '–' + lab(S.breaks[i]);
+    return `<div><span style="background:${c}"></span>${text}<br>${YEARS.map((y, j) => `${y}: ${cell(y, counts[j][i])}`).join('<br>')}</div>`;
+  }).join('') + `<div style="width:auto;padding-left:8px;text-align:left">${S.scale === 'rel' ? '× the median unit of the same map' : 'yuan per month'}<br>units | share of that map's persons<br>&nbsp;<br>&nbsp;</div>`;
+  const hatched = YEARS.some(y => !S.na[y] && unitsOf(y, S).some(r => r.status !== 'out_of_scope' && r.status !== 'uncovered' && inScope(y, r, S) && !estimated(y, r, S)));
+  $('cats').innerHTML = (hatched ? '<span><i style="background:repeating-linear-gradient(45deg,#8c959f 0 3px,#eceef1 3px 7px)"></i>No estimate (unit skipped)</span>' : '') +
+    (S.same ? `<span><i style="background:${CAT.filtered}"></i>Left out: no estimate in at least one of the three years</span>`
+            : `<span><i style="background:${CAT.out}"></i>Not synthesised in that year</span><span><i style="background:${CAT.filtered}"></i>Outside the current coverage selection</span>`) +
+    (S.mode === 'bubble' ? `<span><i style="background:${CAT.empty}"></i>Units with a value (shown by the dots)</span><span class="sizes">Dot area ∝ number of workers, scaled within each map</span>` : '');
+}
+
+// ---------- tooltip ----------
+const showTip = (e, html) => { if (!PIN) place(e, html); };
+function place(e, html) {
+  const t = $('tip');
+  t.innerHTML = html;
+  t.style.display = 'block';
+  const w = t.offsetWidth;
+  t.style.left = Math.max(8, Math.min(e.clientX + 16 + w > innerWidth ? e.clientX - w - 16 : e.clientX + 16, innerWidth - w - 8)) + 'px';
+  t.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - t.offsetHeight - 8)) + 'px';
+}
+function hideTip() { if (!PIN) $('tip').style.display = 'none'; }
+const row = (on, label, text) => `<tr class="${on ? 'sel' : ''}"><td>${label}</td><td class="num">${text}</td></tr>`;
+const group = name => `<tr class="grp"><td colspan="2">${name}</td></tr>`;
+
+// the three years for one 2015 unit (prefecture-level means)
+const meanOf = (y, u, S) => y === 2015 ? u.m[S.method].v.mean : u.y?.[y]?.mean ?? null;
+function trio(u, S) {
+  let h = group(`Same prefecture in the three years, mean (${u.name})`) +
+    YEARS.map(y => row(false, y === 2015 ? `2015 · ${METHOD[S.method].name}` : `${y}` + (u.y?.[y]?.parts > 1 ? ` (${u.y[y].parts} units combined)` : ''), fmt(meanOf(y, u, S)))).join('');
+  for (const y of [2010, 2020]) if (u.changed?.[y]) h += `<tr><td colspan="2" class="why">${y} covers a different area: ${u.changed[y]}</td></tr>`;
+  return h;
+}
+
+// why a unit is outside the current coverage selection
+function outside(r, S) {
+  if (!S.same) return 'Outside the current coverage selection';
+  const u = index[2015][r.link];
+  if (!u) return 'Left out: no counterpart among the 2015 units';
+  const missing = YEARS.filter(y => meanOf(y, u, S) == null).map(y => y === 2015 ? `2015 (${METHOD[S.method].name})` : y);
+  return `Left out: ${u.name} has no estimate in ${missing.join(' or ')}`;
+}
+
+function tip(e, y, id, out = showTip) {
+  const r = index[y][id], S = CUR;
+  let h = `<b>${y} · ${r.name}</b><br>${province(r)}` +
+    (y === 2015 && r.m ? ` · unit code ${r.id}` : r.prefecture ? ` · prefecture code ${r.prefecture} · ${r.codes.length} synthesis unit${r.codes.length > 1 ? 's' : ''}` : r.codes ? ' · unit code ' + r.codes.join(', ') : '') +
+    (r.cn ? `<br><span class="cn">${r.cn}</span>` : '');
+  if (r.status === 'out_of_scope' || r.status === 'uncovered') return out(e, h + `<div class="why">${r.reason}</div>`);
+  if (!inScope(y, r, S)) h += `<div class="why">${outside(r, S)}</div>`;
+  h += '<table>';
+  if (y === 2015) {
+    h += group('Mean by method (2015)') + Object.keys(METHOD).map(k => row(k === S.method && S.metric === 'mean', `${METHOD[k].name} · ${METHOD[k].what}`, r.m[k].n ? fmt(r.m[k].v.mean) : 'no estimate')).join('');
+    if (r.m.mrp.n) h += row(S.method === 'mrp' && S.metric !== 'mean', 'MRP: P10 / P50 / P90', ['p10', 'p50', 'p90'].map(k => fmt(r.m.mrp.v[k])).join(' / '));
+    if (!r.m[S.method].n) h += `<tr><td colspan="2" class="why">No estimate with this method: ${METHOD[S.method].skip}</td></tr>`;
+  } else if (r.status === 'not_estimated') h += `<tr><td colspan="2" class="why">Income not estimated: ${r.reason}</td></tr>`;
+  else h += Object.keys(LABEL).map(k => row(k === S.metric, LABEL[k], fmt(r.v[k]))).join('');
+  if (r.link) h += trio(index[2015][r.link], S);
+  h += '</table>';
+  if (r.note) h += `<div class="why">${r.note}</div>`;
+  const k = S.rank[y].get(r.id);
+  if (k) h += `<div style="margin-top:4px">${LABEL[S.metric]}: rank ${k.rank} of ${k.of} units on this map</div>`;
+  h += y === 2015 ? `<div>Urban non-agricultural workers in the microdata: ${num(r.nonfarm)} · CFPS 2014 respondents in this unit: ${r.donors}</div>`
+    : `<div>Synthetic persons ${num(r.n.persons)} · employees ${num(r.n.employees)} · with a wage ${num(r.n.wage)}</div>
+       <div>${r.trained ? 'Province covered by the training survey' : 'Province not covered by the training survey (province effect set to 0)'} · census tables by ${Y(y).levels[r.prov]}</div>`;
+  out(e, h);
+}
+
+// ---------- wage levels by year ----------
+function spread(S) {
+  const pref = y => Y(y).prefectures.filter(r => inScope(y, r, S) && r.status === 'value').map(r => [r.v.mean, r.n.wage]);
+  const rows = [{label: '2010', on: true, pairs: pref(2010)},
+                ...Object.keys(METHOD).map(k => ({label: `2015 · ${METHOD[k].name}`, on: k === S.method, pairs: Y(2015).regions.filter(r => inScope(2015, r, S) && r.m[k].n).map(r => [r.m[k].v.mean, r.m[k].n])})),
+                {label: '2020', on: true, pairs: pref(2020)}].filter(r => r.pairs.length);
+  for (const r of rows) {
+    r.pairs.sort((a, b) => a[0] - b[0]);
+    const total = r.pairs.reduce((a, p) => a + p[1], 0);
+    r.q = Object.fromEntries([.1, .25, .5, .75, .9].map(q => [q, weighted(r.pairs, q)]));
+    r.mean = r.pairs.reduce((a, p) => a + p[0] * p[1], 0) / total;
+  }
+  const W = 640, RH = 34, m = {l: 196, r: 58, t: 6, b: 34}, H = m.t + rows.length * RH + m.b;
+  const max = Math.ceil(Math.max(...rows.map(r => r.q[.9])) * 1.06 / 1000) * 1000, x = v => m.l + v / max * (W - m.l - m.r);
+  let g = '';
+  for (let t = 0; t <= max; t += max > 6000 ? 2000 : 1000) g += `<line class="grid" x1="${x(t)}" y1="${m.t}" x2="${x(t)}" y2="${H - m.b}"/><text x="${x(t)}" y="${H - m.b + 15}" text-anchor="middle">${fmt(t)}</text>`;
+  g += `<line class="axis" x1="${m.l}" y1="${H - m.b}" x2="${W - m.r}" y2="${H - m.b}"/><text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Prefecture-level mean, yuan per month</text>`;
+  rows.forEach((r, i) => {
+    const cy = m.t + i * RH + RH / 2, o = r.on ? 1 : .4;
+    g += `<text class="${r.on ? 'on' : ''}" x="${m.l - 10}" y="${cy + 4}" text-anchor="end">${r.label}</text>
+      <line x1="${x(r.q[.1])}" y1="${cy}" x2="${x(r.q[.9])}" y2="${cy}" stroke="${BLUE}" stroke-width="2" opacity="${o}"/>
+      <rect x="${x(r.q[.25])}" y="${cy - 7}" width="${x(r.q[.75]) - x(r.q[.25])}" height="14" rx="4" fill="${BLUE}" opacity="${o}"/>
+      <line x1="${x(r.q[.5])}" y1="${cy - 7}" x2="${x(r.q[.5])}" y2="${cy + 7}" stroke="#fff" stroke-width="2"/>
+      <text class="${r.on ? 'on' : ''}" x="${x(r.q[.9]) + 8}" y="${cy + 4}">${fmt(r.q[.5])}</text>
+      <rect class="hit" data-i="${i}" x="0" y="${cy - RH / 2}" width="${W}" height="${RH}"/>`;
+  });
+  $('spread').innerHTML = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribution of prefecture-level mean wages by year">${g}</svg>`;
+  $('spread').querySelectorAll('rect.hit').forEach(el => {
+    const r = rows[+el.dataset.i];
+    el.addEventListener('mousemove', e => showTip(e, `<b>${r.label}</b><table>${row(false, 'Prefecture-level units', r.pairs.length)}${row(false, 'Mean (weighted)', fmt(r.mean))}` +
+      [.1, .25, .5, .75, .9].map(q => row(q === .5, q === .5 ? 'Median' : 'P' + q * 100, fmt(r.q[q]))).join('') + row(false, 'P90 ÷ P10', (r.q[.9] / r.q[.1]).toFixed(2)) + '</table>'));
+    el.addEventListener('mouseleave', hideTip);
+  });
+  $('spreadFacts').innerHTML = '<table><tr><th></th><th class="num">Units</th><th class="num">Mean</th><th class="num">P10</th><th class="num">P25</th><th class="num">Median</th><th class="num">P75</th><th class="num">P90</th><th class="num">P90 ÷ P10</th></tr>' +
+    rows.map(r => `<tr class="${r.on ? 'on' : ''}"><td>${r.label}</td><td class="num">${r.pairs.length}</td><td class="num">${fmt(r.mean)}</td>` +
+      [.1, .25, .5, .75, .9].map(q => `<td class="num">${fmt(r.q[q])}</td>`).join('') + `<td class="num">${(r.q[.9] / r.q[.1]).toFixed(2)}</td></tr>`).join('') + '</table>';
+}
+
+// ---------- top 20 ----------
+function tops(S) {
+  const lists = YEARS.map(y => S.rank[y].list.slice(0, 20)), max = Math.max(...lists.flatMap((l, j) => l.map(r => valueOf(YEARS[j], r, S) / S.ref[YEARS[j]])));
+  $('topsTitle').textContent = `Top 20 units on each map (${LABEL[S.metric]}; bar length ∝ ${S.scale === 'rel' ? 'value ÷ the map\'s median' : 'value'}, colours as on the maps)`;
+  $('tops').innerHTML = YEARS.map((y, j) => `<div><b>${headOf(y, S)}</b>` + (S.na[y] ? `<p class="sub">${S.na[y]}</p>` : '<table><colgroup><col style="width:22px"><col style="width:23%"><col><col style="width:26%"><col style="width:48px"></colgroup>' + lists[j].map((r, i) => {
+    const v = valueOf(y, r, S);
+    return `<tr><td class="num">${i + 1}</td><td>${province(r)}</td><td title="${r.name}">${r.name}</td>
+      <td class="bar"><span style="width:${v / S.ref[y] / max * 100}%;background:${colorOf(y, r, S)};border:1px solid #c4c9cf"></span></td><td class="num">${fmt(v)}</td></tr>`;
+  }).join('') + '</table>') + '</div>').join('');
+}
+
+// ---------- what each map shows ----------
+function about(S) {
+  const skipped = y => y === 2015 ? Y(2015).regions.filter(r => !r.m[S.method].n) : Y(y).regions.filter(r => r.status === 'not_estimated');
+  const list = y => `<details><summary>${skipped(y).length} ${y === 2015 ? `prefecture-level units without an estimate (${METHOD[S.method].name}: ${METHOD[S.method].skip})` : 'synthesis units without an estimate'}</summary>` +
+    (y === 2015 ? skipped(y).map(r => `${r.name} (${province(r)})`).join('; ') : '<table class="t">' + skipped(y).map(r => `<tr><td>${r.name}</td><td>${r.reason}</td></tr>`).join('') + '</table>') + '</details>';
+  const gaps = y => { const c = Y(y).check; return `${c.spatial_gap_units} synthesis units (${num(c.spatial_gap_wage_n)} wage earners) have no boundary of their own: functional zones such as development zones and scenic areas${y === 2020 ? ", and four districts of Daxing'anling" : ''}. They are missing from the synthesis-unit map but counted in the prefecture-level units.`; };
+  const levels = y => { const n = {county: 0, prefecture: 0}; Object.values(Y(y).levels).forEach(v => n[v]++); return `${n.county} provinces synthesised by county, ${n.prefecture} by prefecture`; };
+  const cols = {
+    2010: ['Urban employees', 'Synthetic population fitted to the 2010 census tables', 'CFPS 2010; wages uprated from 2009 to 2010 with official wage growth',
+           `${P[2010].wide.length} provinces · ${num(Y(2010).regions.length)} mapped synthesis units · ${Y(2010).prefectures.length} prefecture-level units<br>${levels(2010)}`, list(2010) + gaps(2010)],
+    2015: ['Urban non-agricultural workers. The microdata do not record employment status, so every worker is given the wage predicted for an employee',
+           'Persons in the 0.1% microdata sample of the 2015 population sample survey (no synthetic population is built)',
+           'MRP and random forest: CFPS 2014, monthly wage. XGBoost: urban non-agricultural employees in the 2005 1% sample survey (monthly income) and in CFPS 2010 and 2014 (monthly wage)',
+           `${P[2015].wide.length} provinces · ${Y(2015).regions.length} prefecture-level units (county-level units under direct provincial administration are one unit per province)`, list(2015)],
+    2020: ['Urban employees', 'Synthetic population fitted to the 2020 census tables', 'CHIP 2018; wages uprated from 2018 to 2020 with official wage growth',
+           `${P[2020].wide.length} provinces · ${num(Y(2020).regions.length)} mapped synthesis units · ${Y(2020).prefectures.length} prefecture-level units<br>${levels(2020)}`, list(2020) + gaps(2020)],
+  };
+  const heads = ['Who', 'Population', 'Wage model trained on', 'Coverage', 'Without a value on the map'];
+  $('about').innerHTML = '<table class="t about"><tr><th></th>' + YEARS.map(y => `<th><b style="color:var(--ink)">${y}</b></th>`).join('') + '</tr>' +
+    heads.map((h, i) => `<tr><th>${h}</th>${YEARS.map(y => `<td>${cols[y][i]}</td>`).join('')}</tr>`).join('') + '</table>' +
+    `<p style="margin:8px 0 0">Prefectures are matched across years by code. ${Y(2015).regions.filter(u => u.changed).length} units cover a different area in one of the years because of boundary changes; they stay on the maps and are flagged in their tooltip.</p>`;
+}
+
+build();
+render();
+['metric', 'scale', 'scope', 'mode', 'classes', 'method', 'level2010', 'level2020'].forEach(id => $(id).addEventListener('change', render));
+addEventListener('resize', sizeBubbles);
+$('reset').addEventListener('click', () => { view = {x: 0, y: 0, ...full}; apply(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('path.r, circle.b, svg.plot')) { hideTip(); highlight(null); } });     // touch screens send no mouseleave
+$('tip').addEventListener('click', release);
+addEventListener('keydown', e => { if (e.key === 'Escape') release(); });
+</script>
+</body>
+</html>
