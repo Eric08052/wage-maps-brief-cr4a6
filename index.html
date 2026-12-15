@@ -6,7 +6,7 @@
 <title>Synthetic monthly wages of urban workers in China: 2010, 2015 and 2020 (brief)</title>
 <meta name="robots" content="noindex, nofollow">
 <style>
-  :root { --ink:#1f2328; --muted:#5d6670; --line:#d0d7de; --surface:#ffffff; --panel:#f6f8fa; }
+  :root { --ink:#1f2328; --muted:#5d6670; --line:#d0d7de; --surface:#ffffff; --panel:#f6f8fa; --focus:#d6336c; }
   * { box-sizing:border-box; }
   body { margin:0; font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,"PingFang SC",sans-serif; color:var(--ink); background:var(--surface); }
   header { padding:16px 24px 4px; }
@@ -95,6 +95,10 @@
   .cols { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1fr); gap:28px; padding:10px 12px 12px; align-items:start; }
   .cols .facts { padding:0; }
   .about { padding:8px 12px 10px; font-size:12.5px; overflow-x:auto; }
+  /* the zoomed-to city: a rose accent, warm against the blue ramp and not one of the tier colours */
+  path.focus { fill:none; stroke:var(--focus); stroke-width:2.5; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
+  .bubble path.focus { fill:var(--focus); fill-opacity:.12; }
+  .zoomto button.on { border-color:var(--focus); box-shadow:inset 0 0 0 1px var(--focus); }
   g.names { pointer-events:none; }
   g.names text { fill:var(--ink); font-weight:500; paint-order:stroke; stroke:#fff; stroke-linejoin:round; }
   g.names line { stroke:var(--ink); stroke-width:.7; vector-effect:non-scaling-stroke; }
@@ -207,12 +211,12 @@ const NAMED = [
   {id: '310000', name: 'Shanghai', to: [3, 17], text: [45, 10], anchor: 'end'},
   {id: '320100', name: 'Nanjing', to: [-12, -12], text: [-2, 2], anchor: 'end', near: true},
   {id: '440100', name: 'Guangzhou', to: [-16, -4], text: [-2, 3], anchor: 'end'},
-  {id: '440300', name: 'Shenzhen', to: [0, 17], text: [9, 10], anchor: 'end'},
+  {id: '440300', name: 'Shenzhen', to: [0, 17], text: [9, 10], anchor: 'end', span: 600},
   {id: '420100', name: 'Wuhan', to: [-11, -12], text: [-2, 2], anchor: 'end'},
   {id: '510100', name: 'Chengdu', to: [-14, 0], text: [-2, 3], anchor: 'end'},
   {id: '120000', name: 'Tianjin', to: [12, 10], text: [2, 4], anchor: 'start', near: true},
 ];
-const SPAN = 1200;     // width, in map units (km), of the view a "Zoom to" button opens
+const SPAN = 1200;     // width, in map units (km), of the view a "Zoom to" button opens; a city too small to show its shape at that width sets its own `span`
 const names = () => '<g class="names">' + NAMED.map((c, i) => `<g data-i="${i}"><line/><circle/><text text-anchor="${c.anchor}">${c.name}</text></g>`).join('') + '</g>';
 
 // ---------- city tiers ----------
@@ -266,7 +270,7 @@ function build() {
     div.id = 'map' + y;
     div.style.setProperty('--ratio', `${DATA.width} / ${DATA.height}`);
     div.innerHTML = `<h2><span>${y}</span>${pick}</h2><div class="meta" id="meta${y}"></div>
-      <div class="stage"><svg class="main" id="svg${y}" viewBox="0 0 ${DATA.width} ${DATA.height}" preserveAspectRatio="xMidYMid meet">${hatch('h' + y)}${layers('d')}<path class="o" d="${O.d}"/>${y === 2015 ? dots(D.regions, '') : dots(D.regions, 'lv-native') + dots(D.prefectures, 'lv-pref')}${names()}</svg>
+      <div class="stage"><svg class="main" id="svg${y}" viewBox="0 0 ${DATA.width} ${DATA.height}" preserveAspectRatio="xMidYMid meet">${hatch('h' + y)}${layers('d')}<path class="o" d="${O.d}"/><path class="focus" id="focus${y}"/>${y === 2015 ? dots(D.regions, '') : dots(D.regions, 'lv-native') + dots(D.prefectures, 'lv-pref')}${names()}</svg>
       <svg class="inset" viewBox="0 0 ${DATA.inset.width} ${DATA.inset.height}">${hatch('hi' + y)}${layers('di')}<path class="o" d="${O.di}"/><path class="dash" d="${O.dash}"/></svg><div class="na" id="na${y}"></div></div>`;
     $('maps').appendChild(div);
     wire($(`svg${y}`));
@@ -638,13 +642,19 @@ build();
 render();
 ['metric', 'scale', 'scope', 'mode', 'classes', 'method', 'level2010', 'level2020'].forEach(id => $(id).addEventListener('change', render));
 addEventListener('resize', sizeBubbles);
-$('reset').addEventListener('click', () => { view = {x: 0, y: 0, ...full}; apply(); });
+// the city a "Zoom to" button opened: its prefecture-level boundary stays in the accent colour on the three maps until the zoom is reset
+function focus(i) {
+  const id = NAMED[i]?.id;
+  for (const y of YEARS) $(`focus${y}`).setAttribute('d', id ? (y === 2015 ? index[2015][id] : Y(y).prefectures.find(r => r.link === id)).d : '');
+  $('zoomto').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.i === i));
+}
+$('reset').addEventListener('click', () => { view = {x: 0, y: 0, ...full}; apply(); focus(null); });
 $('zoomto').innerHTML = NAMED.map((c, i) => `<button data-i="${i}">${c.name}</button>`).join('');
-$('zoomto').addEventListener('click', e => {     // the three maps share one view: centre it on the city and outline the city on each map
-  const c = NAMED[e.target.dataset.i], [x, y] = index[2015][c.id].c, h = SPAN * full.h / full.w;
-  view = {x: x - SPAN / 2, y: y - h / 2, w: SPAN, h};
+$('zoomto').addEventListener('click', e => {     // the three maps share one view: centre it on the city and colour the city's boundary on each map
+  const c = NAMED[e.target.dataset.i], [x, y] = index[2015][c.id].c, w = c.span ?? SPAN, h = w * full.h / full.w;
+  view = {x: x - w / 2, y: y - h / 2, w, h};
   apply();
-  highlight(c.id);
+  focus(e.target.dataset.i);
 });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('path.r, circle.b, svg.plot')) { hideTip(); highlight(null); } });     // touch screens send no mouseleave
 $('tip').addEventListener('click', release);
