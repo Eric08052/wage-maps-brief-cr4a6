@@ -158,6 +158,7 @@ const RAMP = ['#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', 
 const CAT = {out: '#d4d8dd', filtered: '#f3f4f6', empty: '#ffffff'};
 const BLUE = '#2171b5';
 const LABEL = {mean: 'Mean', p50: 'P50', p10: 'P10', p90: 'P90', np_mean: 'Non-private mean', p_mean: 'Private mean'};
+const OWNERSHIP = ['np_mean', 'p_mean'];     // left out of the tooltips unless the maps show one of them
 const CITIES = 'outside the 242 cities with complete city-level predictors in both 2005 and 2015';
 const METHOD = {
   mrp: {name: 'MRP', pick: 'Multilevel regression and poststratification (MRP)', what: 'monthly wage', has: ['mean', 'p50', 'p10', 'p90'], skip: 'no 2014 city average wage for this unit'},
@@ -311,7 +312,7 @@ function sizeBubbles() {
 
 function state() {
   const S = {metric: $('metric').value, scale: $('scale').value, scope: $('scope').value, mode: $('mode').value, classes: $('classes').value,
-             method: $('method').value, level: {2010: $('level2010').value, 2020: $('level2020').value}, na: {}, med: {}, ref: {}, total: {}, nmax: {}, rank: {}};
+             method: $('method').value, level: {2010: $('level2010').value, 2020: $('level2020').value}, na: {}, med: {}, ref: {}, total: {}, nmax: {}, rank: {}, cache: {}};
   if (S.scope === 'same') {     // the 2015 units with a prefecture-level mean in all three years (2015: the method shown); every map keeps only these
     const units = Y(2015).regions.filter(u => YEARS.every(y => meanOf(y, u, S) != null));
     S.same = new Set(units.map(u => u.id));
@@ -406,15 +407,24 @@ function place(e, html) {
   t.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - t.offsetHeight - 8)) + 'px';
 }
 function hideTip() { if (!PIN) $('tip').style.display = 'none'; }
-const row = (on, label, text) => `<tr class="${on ? 'sel' : ''}"><td>${label}</td><td class="num">${text}</td></tr>`;
-const group = name => `<tr class="grp"><td colspan="2">${name}</td></tr>`;
+const row = (on, label, text, extra) => `<tr class="${on ? 'sel' : ''}"><td>${label}</td><td class="num">${text}</td>${extra === undefined ? '' : `<td class="num">${extra}</td>`}</tr>`;
+const group = name => `<tr class="grp"><td colspan="3">${name}</td></tr>`;
+const head = name => `<tr class="grp"><td>${name}</td><td class="num">yuan</td><td class="num">vs. median unit</td></tr>`;
+// every figure in a tooltip is given twice, whatever the colour scale: in yuan, and against the median unit of its own map
+const both = (v, median) => [fmt(v), v == null || !median ? '' : pct(v / median)];
+function medianOf(S, id, values) {     // cached for the current selection
+  if (!(id in S.cache)) { const v = values().filter(x => x != null); S.cache[id] = v.length ? quantile(v, .5) : null; }
+  return S.cache[id];
+}
+const unitMedian = (y, S, key, method = S.method) => medianOf(S, `${y} ${key} ${method}`, () => unitsOf(y, S).filter(r => inScope(y, r, S)).map(r => y === 2015 ? r.m[method].v[key] : r.status === 'value' ? r.v[key] : null));
+const trioMedian = (y, S) => medianOf(S, `trio ${y}`, () => Y(2015).regions.filter(u => S.shown[y].has(u.prov) && (!S.same || S.same.has(u.id))).map(u => meanOf(y, u, S)));
 
 // the three years for one 2015 unit (prefecture-level means)
 const meanOf = (y, u, S) => y === 2015 ? u.m[S.method].v.mean : u.y?.[y]?.mean ?? null;
 function trio(u, S) {
   let h = group(`Same prefecture in the three years, mean (${u.name})`) +
-    YEARS.map(y => row(false, y === 2015 ? `2015 · ${METHOD[S.method].name}` : `${y}` + (u.y?.[y]?.parts > 1 ? ` (${u.y[y].parts} units combined)` : ''), fmt(meanOf(y, u, S)))).join('');
-  for (const y of [2010, 2020]) if (u.changed?.[y]) h += `<tr><td colspan="2" class="why">${y} covers a different area: ${u.changed[y]}</td></tr>`;
+    YEARS.map(y => row(false, y === 2015 ? `2015 · ${METHOD[S.method].name}` : `${y}` + (u.y?.[y]?.parts > 1 ? ` (${u.y[y].parts} units combined)` : ''), ...both(meanOf(y, u, S), trioMedian(y, S)))).join('');
+  for (const y of [2010, 2020]) if (u.changed?.[y]) h += `<tr><td colspan="3" class="why">${y} covers a different area: ${u.changed[y]}</td></tr>`;
   return h;
 }
 
@@ -436,16 +446,16 @@ function tip(e, y, id, out = showTip) {
   if (!inScope(y, r, S)) h += `<div class="why">${outside(r, S)}</div>`;
   h += '<table>';
   if (y === 2015) {
-    h += group('Mean by method (2015)') + Object.keys(METHOD).map(k => row(k === S.method && S.metric === 'mean', `${METHOD[k].name} · ${METHOD[k].what}`, r.m[k].n ? fmt(r.m[k].v.mean) : 'no estimate')).join('');
-    if (r.m.mrp.n) h += row(S.method === 'mrp' && S.metric !== 'mean', 'MRP: P10 / P50 / P90', ['p10', 'p50', 'p90'].map(k => fmt(r.m.mrp.v[k])).join(' / '));
-    if (!r.m[S.method].n) h += `<tr><td colspan="2" class="why">No estimate with this method: ${METHOD[S.method].skip}</td></tr>`;
-  } else if (r.status === 'not_estimated') h += `<tr><td colspan="2" class="why">Income not estimated: ${r.reason}</td></tr>`;
-  else h += Object.keys(LABEL).map(k => row(k === S.metric, LABEL[k], fmt(r.v[k]))).join('');
+    h += head('Mean by method (2015)') + Object.keys(METHOD).map(k => row(k === S.method && S.metric === 'mean', `${METHOD[k].name} · ${METHOD[k].what}`, ...(r.m[k].n ? both(r.m[k].v.mean, unitMedian(2015, S, 'mean', k)) : ['no estimate', '']))).join('');
+    if (r.m.mrp.n) h += ['p10', 'p50', 'p90'].map(k => row(S.method === 'mrp' && S.metric === k, `MRP · ${LABEL[k]}`, ...both(r.m.mrp.v[k], unitMedian(2015, S, k, 'mrp')))).join('');
+    if (!r.m[S.method].n) h += `<tr><td colspan="3" class="why">No estimate with this method: ${METHOD[S.method].skip}</td></tr>`;
+  } else if (r.status === 'not_estimated') h += `<tr><td colspan="3" class="why">Income not estimated: ${r.reason}</td></tr>`;
+  else h += head('') + ['mean', 'p50', 'p10', 'p90'].concat(OWNERSHIP.filter(k => k === S.metric)).map(k => row(k === S.metric, LABEL[k], ...both(r.v[k], unitMedian(y, S, k)))).join('');
   if (r.link) h += trio(index[2015][r.link], S);
   h += '</table>';
   if (r.note) h += `<div class="why">${r.note}</div>`;
   const k = S.rank[y].get(r.id);
-  if (k) h += `<div style="margin-top:4px">${LABEL[S.metric]}: rank ${k.rank} of ${k.of} units on this map · ${pct(valueOf(y, r, S) / S.med[y])} vs. the median unit</div>`;
+  if (k) h += `<div style="margin-top:4px">${LABEL[S.metric]}: rank ${k.rank} of ${k.of} units on this map</div>`;
   h += y === 2015 ? `<div>Urban non-agricultural workers in the microdata: ${num(r.nonfarm)} · CFPS 2014 respondents in this unit: ${r.donors}</div>`
     : `<div>Synthetic persons ${num(r.n.persons)} · employees ${num(r.n.employees)} · with a wage ${num(r.n.wage)}</div>
        <div>${r.trained ? 'Province covered by the training survey' : 'Province not covered by the training survey (province effect set to 0)'} · census tables by ${Y(y).levels[r.prov]}</div>`;
