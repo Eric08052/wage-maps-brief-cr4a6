@@ -51,6 +51,7 @@
   .tops td { padding:2px 6px 2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .tops td.num { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
   .tops td span { color:var(--muted); }
+  .tops td.bar span { display:block; height:10px; border-radius:0 4px 4px 0; }
   .tops th { font-weight:normal; font-size:11px; color:var(--muted); text-align:right; padding:2px 6px 2px 0; white-space:nowrap; }
   .cats { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; color:var(--ink); max-width:560px; }
   .cats i { display:inline-block; width:16px; height:12px; vertical-align:-2px; margin-right:5px; border:1px solid #c4c9cf; }
@@ -591,12 +592,16 @@ function tiers(S) {
 }
 
 // ---------- top 20 ----------
-function tops(S) {     // each list in yuan and against the median unit of its own map: within a map the two give the same order
-  $('tops').innerHTML = YEARS.map(y => `<div><b>${headOf(y, S)}</b>` + (S.na[y] ? `<p class="sub">${S.na[y]}</p>` : '<table><colgroup><col style="width:22px"><col><col style="width:66px"><col style="width:64px"></colgroup>' +
-    `<tr><th colspan="2"></th><th>${LABEL[S.metric]}, yuan</th><th>vs. median</th></tr>` + S.rank[y].list.slice(0, 20).map((r, i) => {
+// each list in yuan and against the median unit of its own map: within a map the two give the same order.
+// The bar is the map's colour scale drawn as a length: the value under the current colour scale (relative to the map's median, or yuan), on one ruler for the three lists
+function tops(S) {
+  const lists = YEARS.map(y => S.rank[y].list.slice(0, 20)), max = Math.max(...lists.flatMap((l, j) => l.map(r => valueOf(YEARS[j], r, S) / S.ref[YEARS[j]])));
+  $('tops').innerHTML = YEARS.map((y, j) => `<div><b>${headOf(y, S)}</b>` + (S.na[y] ? `<p class="sub">${S.na[y]}</p>` : '<table><colgroup><col style="width:22px"><col><col style="width:20%"><col style="width:66px"><col style="width:64px"></colgroup>' +
+    `<tr><th colspan="3"></th><th>${LABEL[S.metric]}, yuan</th><th>vs. median</th></tr>` + lists[j].map((r, i) => {
       const v = valueOf(y, r, S);
       const where = province(r) === r.name ? '' : ` <span>${province(r)}</span>`;
-      return `<tr><td class="num">${i + 1}</td><td title="${r.name}">${r.name}${where}</td><td class="num">${fmt(v)}</td><td class="num">${pct(v / S.med[y])}</td></tr>`;
+      return `<tr><td class="num">${i + 1}</td><td title="${r.name}">${r.name}${where}</td>
+        <td class="bar"><span style="width:${v / S.ref[y] / max * 100}%;background:${colorOf(y, r, S)};border:1px solid #c4c9cf"></span></td><td class="num">${fmt(v)}</td><td class="num">${pct(v / S.med[y])}</td></tr>`;
     }).join('') + '</table>') + '</div>').join('');
 }
 
