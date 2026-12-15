@@ -227,9 +227,10 @@ function build() {
   });
 }
 
-// a click (or tap) on a unit pins its tooltip; a click on the same unit or on the tooltip, or Esc, releases it. While pinned, hovering changes nothing
+// a click (or tap) on a unit pins its tooltip; a click on the same unit, on the tooltip or on any blank area, or Esc, releases it.
+// While pinned, hovering changes nothing; the controls and dragging a map leave the pin alone
 let PIN = null;
-const PINNOTE = '<div class="pinnote">Pinned · click this box or the same area again to release</div>';
+const PINNOTE = '<div class="pinnote">Pinned · click this box or any blank area to release</div>';
 function press(p, e) {
   const again = PIN && PIN.el === p;
   release();
@@ -285,8 +286,9 @@ function wire(svg) {
     const click = drag && !drag.moved && e.type === 'pointerup';     // a press that did not drag the map
     drag = null;
     svg.classList.remove('dragging');
-    const p = click && document.elementFromPoint(e.clientX, e.clientY)?.closest('path.r, circle.b');
-    if (p) press(p, e);
+    if (!click) return;
+    const p = document.elementFromPoint(e.clientX, e.clientY)?.closest('path.r, circle.b');
+    if (p) press(p, e); else release();          // a click on the sea or outside the country
   };
   svg.addEventListener('pointerup', drop);
   svg.addEventListener('pointercancel', drop);      // on a phone the browser takes over a vertical swipe to scroll the page
@@ -528,6 +530,7 @@ addEventListener('resize', sizeBubbles);
 $('reset').addEventListener('click', () => { view = {x: 0, y: 0, ...full}; apply(); });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('path.r, circle.b, svg.plot')) { hideTip(); highlight(null); } });     // touch screens send no mouseleave
 $('tip').addEventListener('click', release);
+document.addEventListener('click', e => { if (!e.target.closest('path.r, circle.b, svg.main, #tip, select, button, input, label, summary, a')) release(); });     // a click on a blank part of the page; the main maps tell clicks from drags in wire()
 addEventListener('keydown', e => { if (e.key === 'Escape') release(); });
 </script>
 </body>
