@@ -95,7 +95,7 @@
   g.names text { fill:var(--ink); font-weight:500; paint-order:stroke; stroke:#fff; stroke-linejoin:round; }
   g.names line { stroke:var(--ink); stroke-width:.7; vector-effect:non-scaling-stroke; }
   g.names circle { fill:var(--ink); }
-  .tier { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:24px; padding:10px 12px 2px; align-items:center; }
+  .tier { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:24px; padding:10px 12px 10px; align-items:center; }
   svg.plot text.name { fill:var(--ink); font-weight:600; font-size:12.5px; }
   svg.plot text.val { fill:var(--ink); font-size:12px; font-variant-numeric:tabular-nums; }
   svg.plot text.city { fill:var(--ink); font-size:11px; font-weight:500; paint-order:stroke; stroke:#fff; stroke-width:3px; stroke-linejoin:round; }
@@ -154,7 +154,6 @@
 
 <section class="panel"><h3>Wage by city tier</h3>
   <div class="tier"><div id="tierMap"></div><div id="tierPlot"></div></div>
-  <p class="explain">Mean wage of each group, weighted by workers, compared with the average of all units shown in the same year. The grouping is the same in the three years; other major cities are Tianjin, Chongqing, the sub-provincial cities and the provincial capitals. 2015 comes from a different estimation method, so read change over time from 2010 against 2020.</p>
 </section>
 
 <section class="panel"><h3>Wage levels by year: distribution of prefecture-level means</h3>
