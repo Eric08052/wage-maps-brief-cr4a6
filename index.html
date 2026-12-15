@@ -14,7 +14,9 @@
   .sub { color:var(--muted); font-size:13px; margin:0 0 3px; max-width:1240px; }
   .sub b, .explain b { color:var(--ink); font-weight:600; }
   .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; padding:12px 24px; border-bottom:1px solid var(--line); }
-  .controls label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:4px; }
+  .controls label, .controls .field { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:4px; }
+  .zoomto { display:flex; flex-wrap:wrap; gap:4px; }
+  .zoomto span { display:contents; }
   select, button, input { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
   button { cursor:pointer; }
   button:hover { background:var(--panel); }
@@ -149,7 +151,7 @@
     <option value="worker">Each colour: same share of workers</option>
     <option value="unit">Each colour: same number of units</option>
   </select></label>
-  <button id="reset">Reset zoom</button>
+  <div class="field">Zoom to<div class="zoomto"><span id="zoomto"></span><button id="reset">Reset zoom</button></div></div>
 </div>
 <div class="maps" id="maps"></div>
 <div class="legend"><div class="ramp" id="ramp"></div><div class="cats" id="cats"></div></div>
@@ -198,16 +200,19 @@ const RMAX = 14, HATCH = Math.round(DATA.width / 90);     // stripe period in ma
 const province = r => DATA.provinces[r.prov] || '';
 
 // ---------- city names ----------
-// a few anchor cities, named on every map. Pixels from the city's centre: where the leader ends, and where the text sits from there;
-// a name never crosses the right edge of the map
+// a few anchor cities, named on every map and each with a "Zoom to" button. Pixels from the city's centre: where the leader ends, and where the text sits from there;
+// a name never crosses the right edge of the map. `near`: named only once the maps are zoomed in
 const NAMED = [
   {id: '110000', name: 'Beijing', to: [-12, -14], text: [-2, 2], anchor: 'end'},
   {id: '310000', name: 'Shanghai', to: [3, 17], text: [45, 10], anchor: 'end'},
-  {id: '420100', name: 'Wuhan', to: [-11, -12], text: [-2, 2], anchor: 'end'},
-  {id: '510100', name: 'Chengdu', to: [-14, 0], text: [-2, 3], anchor: 'end'},
+  {id: '320100', name: 'Nanjing', to: [-12, -12], text: [-2, 2], anchor: 'end', near: true},
   {id: '440100', name: 'Guangzhou', to: [-16, -4], text: [-2, 3], anchor: 'end'},
   {id: '440300', name: 'Shenzhen', to: [0, 17], text: [9, 10], anchor: 'end'},
+  {id: '420100', name: 'Wuhan', to: [-11, -12], text: [-2, 2], anchor: 'end'},
+  {id: '510100', name: 'Chengdu', to: [-14, 0], text: [-2, 3], anchor: 'end'},
+  {id: '120000', name: 'Tianjin', to: [12, 10], text: [2, 4], anchor: 'start', near: true},
 ];
+const SPAN = 1200;     // width, in map units (km), of the view a "Zoom to" button opens
 const names = () => '<g class="names">' + NAMED.map((c, i) => `<g data-i="${i}"><line/><circle/><text text-anchor="${c.anchor}">${c.name}</text></g>`).join('') + '</g>';
 
 // ---------- city tiers ----------
@@ -354,6 +359,7 @@ function sizeBubbles() {
   });
   document.querySelectorAll('g.names > g').forEach(g => {
     const c = NAMED[+g.dataset.i], [x, y] = index[2015][c.id].c, tx = x + c.to[0] * unit, ty = y + c.to[1] * unit, [line, dot, text] = g.children;
+    g.style.display = c.near && view.w > full.w / 2 ? 'none' : '';
     Object.entries({x1: x, y1: y, x2: tx, y2: ty}).forEach(([a, v]) => line.setAttribute(a, v));
     Object.entries({cx: x, cy: y, r: 1.4 * unit}).forEach(([a, v]) => dot.setAttribute(a, v));
     Object.entries({x: Math.min(tx + c.text[0] * unit, DATA.width - 2 * unit), y: ty + c.text[1] * unit, 'font-size': 10 * unit, 'stroke-width': 3 * unit}).forEach(([a, v]) => text.setAttribute(a, v));
@@ -633,6 +639,13 @@ render();
 ['metric', 'scale', 'scope', 'mode', 'classes', 'method', 'level2010', 'level2020'].forEach(id => $(id).addEventListener('change', render));
 addEventListener('resize', sizeBubbles);
 $('reset').addEventListener('click', () => { view = {x: 0, y: 0, ...full}; apply(); });
+$('zoomto').innerHTML = NAMED.map((c, i) => `<button data-i="${i}">${c.name}</button>`).join('');
+$('zoomto').addEventListener('click', e => {     // the three maps share one view: centre it on the city and outline the city on each map
+  const c = NAMED[e.target.dataset.i], [x, y] = index[2015][c.id].c, h = SPAN * full.h / full.w;
+  view = {x: x - SPAN / 2, y: y - h / 2, w: SPAN, h};
+  apply();
+  highlight(c.id);
+});
 document.addEventListener('pointerdown', e => { if (!e.target.closest('path.r, circle.b, svg.plot')) { hideTip(); highlight(null); } });     // touch screens send no mouseleave
 $('tip').addEventListener('click', release);
 document.addEventListener('click', e => { if (!e.target.closest('path.r, circle.b, svg.main, #tip, select, button, input, label, summary, a')) release(); });     // a click on a blank part of the page; the main maps tell clicks from drags in wire()
